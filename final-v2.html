@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Reel · Studio — v2</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    html, body { margin: 0; padding: 0; background: #0a0b0e; color: #f4f4f6; }
+    /* canvas itself (design-canvas bg gets overridden) */
+    body { color-scheme: dark; }
+
+    /* ── design tokens (v2 · dark / modern / AI) ───────────────── */
+    .rl {
+      --paper: #0a0b0e;
+      --raised: #14161a;
+      --raised-2: #1c1f24;
+      --sunken: #050608;
+      --ink: #f5f5f7;
+      --ink-2: #a4a7af;
+      --ink-3: #6e7178;
+      --ink-4: #3e4046;
+      --hairline: rgba(255,255,255,0.06);
+      --hairline-strong: rgba(255,255,255,0.12);
+      --hairline-bright: rgba(255,255,255,0.20);
+      --accent: #ff6b3d;
+      --accent-2: #ff8a62;
+      --accent-soft: rgba(255,107,61,0.12);
+      --accent-soft-2: rgba(255,107,61,0.22);
+      --violet: #8b5cf6;
+      --magenta: #f04d9c;
+      --blue: #5b8def;
+      --success: #4ade80;
+      --ai-grad: linear-gradient(135deg, #ff6b3d 0%, #f04d9c 35%, #8b5cf6 70%, #5b8def 100%);
+      --ai-grad-soft: linear-gradient(135deg, rgba(255,107,61,0.20) 0%, rgba(240,77,156,0.16) 40%, rgba(139,92,246,0.16) 75%, rgba(91,138,239,0.16) 100%);
+      --ai-glow-sm: 0 0 12px rgba(255,107,61,0.30), 0 0 32px rgba(139,92,246,0.18);
+      --ai-glow-md: 0 0 30px rgba(255,107,61,0.30), 0 0 60px rgba(139,92,246,0.18);
+      --shadow-sm: 0 1px 0 rgba(255,255,255,0.04) inset, 0 1px 2px rgba(0,0,0,0.3);
+      --shadow-md: 0 8px 32px rgba(0,0,0,0.4), 0 1px 0 rgba(255,255,255,0.05) inset;
+      --shadow-lg: 0 24px 60px rgba(0,0,0,0.6), 0 1px 0 rgba(255,255,255,0.06) inset;
+      --r-xs: 4px;
+      --r-sm: 8px;
+      --r-md: 12px;
+      --r-lg: 16px;
+      --r-xl: 22px;
+      --font-display: 'Geist', -apple-system, system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-ui: 'Geist', -apple-system, system-ui, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background: var(--paper);
+      font-size: 14px;
+      line-height: 1.4;
+      letter-spacing: -0.005em;
+      -webkit-font-smoothing: antialiased;
+      box-sizing: border-box;
+    }
+    .rl *, .rl *::before, .rl *::after { box-sizing: border-box; }
+    .rl button { font-family: inherit; }
+
+    /* canvas backdrop — aurora mesh + dot grid */
+    .rl-canvas {
+      position: relative;
+      background:
+        radial-gradient(900px 600px at 18% 0%, rgba(139,92,246,0.10), transparent 60%),
+        radial-gradient(800px 500px at 82% 95%, rgba(255,107,61,0.08), transparent 60%),
+        radial-gradient(700px 500px at 50% 50%, rgba(91,138,239,0.04), transparent 60%),
+        #0a0b0e;
+      overflow: hidden;
+    }
+    .rl-canvas::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255,255,255,0.045) 1px, transparent 1px);
+      background-size: 22px 22px;
+      pointer-events: none;
+      mask-image: radial-gradient(closest-side at 50% 50%, #000 60%, transparent 100%);
+    }
+    .rl-canvas > * { position: relative; }
+
+    /* ── typography ────────────────────────────────────────────── */
+    .rl-h1     { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.035em; line-height: 0.95; }
+    .rl-h2     { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.028em; line-height: 1.0; }
+    .rl-display{ font-family: var(--font-display); font-weight: 500; letter-spacing: -0.022em; line-height: 1.05; }
+    .rl-serif  { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -0.005em; }
+    .rl-mono   { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; color: var(--ink-3); text-transform: uppercase; }
+    .rl-eyebrow{ font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.10em; color: var(--ink-3); text-transform: uppercase; }
+    .rl-num    { font-family: var(--font-mono); font-feature-settings: 'tnum'; }
+
+    /* ── surfaces ─────────────────────────────────────────────── */
+    .rl-card    { background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--r-md); }
+    .rl-card-2  { background: var(--raised-2); border: 1px solid var(--hairline); border-radius: var(--r-md); }
+    .rl-glass   { background: rgba(20,22,26,0.6); backdrop-filter: blur(24px) saturate(140%); border: 1px solid var(--hairline); border-radius: var(--r-lg); }
+    .rl-sunk    { background: var(--sunken); border-radius: var(--r-md); border: 1px solid var(--hairline); }
+    .rl-hairline{ border-bottom: 1px solid var(--hairline); }
+
+    /* AI surfaces */
+    .rl-ai-card {
+      position: relative;
+      background: var(--raised);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-md);
+      overflow: hidden;
+    }
+    .rl-ai-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--ai-grad-soft);
+      pointer-events: none;
+    }
+    .rl-ai-card > * { position: relative; }
+    .rl-ai-card--glow { box-shadow: var(--ai-glow-md); }
+
+    /* AI gradient border (1px conic-ish via mask) */
+    .rl-ai-border {
+      position: relative;
+      border-radius: var(--r-md);
+      background: var(--raised);
+    }
+    .rl-ai-border::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      background: var(--ai-grad);
+      z-index: -1;
+      filter: blur(0.5px);
+    }
+
+    /* ── buttons ──────────────────────────────────────────────── */
+    .rl-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 32px; padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--raised);
+      color: var(--ink);
+      font-size: 13px; font-weight: 500;
+      cursor: default; user-select: none;
+      transition: background .14s, border-color .14s, transform .08s;
+      box-shadow: var(--shadow-sm);
+    }
+    .rl-btn:hover { background: var(--raised-2); border-color: var(--hairline-bright); }
+    .rl-btn--ghost { background: transparent; border-color: transparent; color: var(--ink-2); box-shadow: none; }
+    .rl-btn--ghost:hover { background: rgba(255,255,255,0.06); color: var(--ink); }
+    .rl-btn--ink { background: #fff; color: #0a0b0e; border-color: #fff; }
+    .rl-btn--ai {
+      background: var(--ai-grad);
+      background-size: 200% 100%;
+      color: #fff;
+      border: none;
+      box-shadow: var(--ai-glow-sm), 0 1px 0 rgba(255,255,255,0.35) inset;
+      font-weight: 500;
+    }
+    .rl-btn--ai:hover { background-position: 100% 0; }
+    .rl-btn--sm { height: 26px; padding: 0 9px; font-size: 12px; border-radius: 7px; }
+    .rl-btn--lg { height: 40px; padding: 0 18px; font-size: 14px; border-radius: 11px; }
+    .rl-iconbtn { width: 30px; height: 30px; padding: 0; justify-content: center; }
+
+    /* ── chips ────────────────────────────────────────────────── */
+    .rl-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 24px; padding: 0 10px;
+      border-radius: 999px; border: 1px solid var(--hairline);
+      background: var(--raised);
+      color: var(--ink-2);
+      font-size: 11.5px; font-weight: 500; letter-spacing: -0.005em;
+    }
+    .rl-chip--active { background: var(--ink); color: #0a0b0e; border-color: var(--ink); }
+    .rl-chip--ai {
+      background: var(--ai-grad-soft);
+      border: 1px solid rgba(255,107,61,0.30);
+      color: var(--ink);
+    }
+    .rl-chip--live::before {
+      content: '';
+      width: 6px; height: 6px; border-radius: 99px;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      animation: rl-pulse 1.8s ease-in-out infinite;
+    }
+
+    /* ── inputs ───────────────────────────────────────────────── */
+    .rl-input {
+      height: 34px; padding: 0 12px;
+      background: var(--raised); border: 1px solid var(--hairline);
+      border-radius: 10px; color: var(--ink); font-size: 13px;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .rl-kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 5px; border: 1px solid var(--hairline-strong); border-radius: 4px; background: var(--raised-2); color: var(--ink-2); }
+
+    /* ── navigation ───────────────────────────────────────────── */
+    .rl-nav { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; color: var(--ink-2); cursor: default; }
+    .rl-nav:hover { background: rgba(255,255,255,0.05); color: var(--ink); }
+    .rl-nav--active { background: var(--raised-2); color: var(--ink); box-shadow: 0 0 0 1px var(--hairline) inset; }
+
+    /* ── preview "stills" — cinematic placeholders ────────────── */
+    .rl-still { position: relative; overflow: hidden; border-radius: var(--r-md); background: linear-gradient(155deg, #d9b88a 0%, #8a5e36 50%, #2c1d10 100%); }
+    .rl-still--sage   { background: linear-gradient(155deg, #b3c3a8 0%, #5a7560 50%, #1e2820 100%); }
+    .rl-still--cool   { background: linear-gradient(155deg, #aebbcc 0%, #4f5c72 50%, #161d28 100%); }
+    .rl-still--rose   { background: linear-gradient(155deg, #d6a89b 0%, #8c5345 50%, #2b1611 100%); }
+    .rl-still--coal   { background: linear-gradient(155deg, #5a574e 0%, #2a261f 50%, #0a0907 100%); }
+    .rl-still--violet { background: linear-gradient(155deg, #c3a7e8 0%, #6d4cb2 50%, #1f1334 100%); }
+    .rl-still--cream  { background: linear-gradient(155deg, #ebd3a8 0%, #b08147 50%, #3a2811 100%); }
+    .rl-still__vignette { position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 35%, transparent 0%, rgba(0,0,0,0.30) 100%); pointer-events: none; }
+    .rl-still__grain { position: absolute; inset: 0; opacity: 0.06; mix-blend-mode: overlay; pointer-events: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><filter id='n'><feTurbulence baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    }
+    .rl-still__tc { position: absolute; top: 10px; left: 10px; color: rgba(255,255,255,0.9); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .04em; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+    .rl-still__badge { position: absolute; top: 8px; right: 10px; padding: 3px 9px; border-radius: 99px; background: rgba(0,0,0,0.45); color: #fff; font-family: var(--font-mono); font-size: 10px; letter-spacing: .04em; backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.10); }
+    .rl-caption-overlay { position: absolute; bottom: 11%; left: 0; right: 0; text-align: center; color: #fff; font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 1.15; letter-spacing: -0.02em; text-shadow: 0 2px 12px rgba(0,0,0,0.55); padding: 0 10%; }
+
+    /* ── progress + sliders ───────────────────────────────────── */
+    .rl-track { background: rgba(255,255,255,0.08); height: 4px; border-radius: 99px; position: relative; }
+    .rl-track > i { display: block; height: 100%; background: var(--ink); border-radius: 99px; }
+    .rl-track > b { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 12px; height: 12px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,0.08), 0 2px 6px rgba(0,0,0,0.4); }
+    .rl-track--ai > i { background: var(--ai-grad); }
+
+    /* ── waveform helpers ─────────────────────────────────────── */
+    .rl-wf path { stroke: var(--ink-2); stroke-width: 1; stroke-linecap: round; fill: none; }
+    .rl-wf--ai path { stroke: url(#ai-grad-line); }
+
+    /* ── logo ─────────────────────────────────────────────────── */
+    .rl-logo {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--font-display); font-weight: 600; letter-spacing: -0.04em;
+      font-size: 20px; color: var(--ink);
+    }
+    .rl-logo__mark {
+      width: 18px; height: 18px; border-radius: 5px;
+      background: var(--ai-grad);
+      box-shadow: var(--ai-glow-sm);
+      flex-shrink: 0;
+    }
+
+    /* ── misc ─────────────────────────────────────────────────── */
+    .rl-divider { height: 1px; background: var(--hairline); }
+    @keyframes rl-blink { 0%, 49% { opacity:1 } 50%, 100% { opacity:0 } }
+    @keyframes rl-pulse { 0%, 100% { transform: scale(1); opacity: 0.9 } 50% { transform: scale(1.2); opacity: 1 } }
+    @keyframes rl-shimmer { 0% { background-position: 0% 0; } 100% { background-position: 200% 0; } }
+    .rl-caret { display: inline-block; width: 1.5px; height: 14px; background: var(--ink); vertical-align: -3px; animation: rl-blink 1s infinite; }
+    .rl-shimmer {
+      background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.08) 50%, transparent 65%);
+      background-size: 200% 100%;
+      animation: rl-shimmer 2.4s linear infinite;
+    }
+
+    /* global SVG defs for AI gradient strokes */
+  </style>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" src="design-canvas.jsx"></script>
+  <script type="text/babel" src="tweaks-panel.jsx"></script>
+  <script type="text/babel" src="v2-shell.jsx"></script>
+  <script type="text/babel" src="v2-editor.jsx"></script>
+  <script type="text/babel" src="v2-screens.jsx"></script>
+  <script type="text/babel" src="v2-app.jsx"></script>
+
+  <!-- SVG defs for gradient strokes used across the app -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="ai-grad-line" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%"  stopColor="#ff6b3d"/>
+        <stop offset="35%" stopColor="#f04d9c"/>
+        <stop offset="70%" stopColor="#8b5cf6"/>
+        <stop offset="100%" stopColor="#5b8def"/>
+      </linearGradient>
+    </defs>
+  </svg>
+</head>
+<body>
+  <div id="root"></div>
+</body>
+</html>
